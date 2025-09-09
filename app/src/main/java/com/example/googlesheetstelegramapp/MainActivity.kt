@@ -11,7 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.googlesheetstelegramapp.data.repository.impl.GoogleSheetsRepositoryImpl
-import com.example.googlesheetstelegramapp.data.repository.impl.TelegramAuthRepositoryImpl
+import com.example.googlesheetstelegramapp.data.repository.impl.PhoneAuthRepositoryImpl
 import com.example.googlesheetstelegramapp.ui.screen.DataScreen
 import com.example.googlesheetstelegramapp.ui.screen.LoginScreen
 import com.example.googlesheetstelegramapp.ui.theme.GoogleSheetsTelegramAppTheme
@@ -20,9 +20,10 @@ import com.example.googlesheetstelegramapp.ui.viewmodel.MainViewModel
 class MainActivity : ComponentActivity() {
     
     private val viewModel: MainViewModel by viewModels {
+        val googleSheetsRepository = GoogleSheetsRepositoryImpl(this)
         MainViewModelFactory(
-            TelegramAuthRepositoryImpl(this),
-            GoogleSheetsRepositoryImpl(this)
+            PhoneAuthRepositoryImpl(this, googleSheetsRepository),
+            googleSheetsRepository
         )
     }
 
@@ -61,21 +62,11 @@ fun MainScreen(viewModel: MainViewModel) {
         }
         else -> {
             LoginScreen(
-                onLoginClick = { 
-                    // В реальном приложении здесь должна быть интеграция с Telegram Web App
-                    // Для демонстрации используем тестовые данные
-                    val testTelegramData = """
-                        {
-                            "id": 123456789,
-                            "first_name": "Test",
-                            "last_name": "User",
-                            "username": "testuser",
-                            "photo_url": null
-                        }
-                    """.trimIndent()
-                    viewModel.loginWithTelegram(testTelegramData)
+                onLoginClick = { phoneNumber ->
+                    viewModel.loginWithPhone(phoneNumber)
                 },
-                isLoading = uiState.isLoading
+                isLoading = uiState.isLoading,
+                error = uiState.error
             )
         }
     }

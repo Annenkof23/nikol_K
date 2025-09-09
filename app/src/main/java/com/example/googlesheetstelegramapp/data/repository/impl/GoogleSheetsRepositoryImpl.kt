@@ -25,8 +25,9 @@ class GoogleSheetsRepositoryImpl(
     companion object {
         // В реальном приложении эти данные должны быть получены через OAuth
         private const val API_KEY = "YOUR_GOOGLE_SHEETS_API_KEY"
-        private const val SPREADSHEET_ID = "YOUR_SPREADSHEET_ID"
+        private const val SPREADSHEET_ID = "1OXH4mDRu2Su0rd_9JPiFCKpZqvJBnQzKufMVR7UVEL0"
         private const val BASE_URL = "https://sheets.googleapis.com/v4/spreadsheets"
+        private const val USER_SHEET_RANGE = "user!A:D" // Столбцы A, B, C, D
     }
 
     override suspend fun getSheetData(spreadsheetId: String, range: String): Result<SheetData> {
@@ -110,6 +111,81 @@ class GoogleSheetsRepositoryImpl(
 
     override suspend fun refreshSheetData(spreadsheetId: String, range: String) {
         getSheetData(spreadsheetId, range)
+    }
+
+    override suspend fun getUserData(): Result<List<List<String>>> {
+        return try {
+            val url = "$BASE_URL/$SPREADSHEET_ID/values/$USER_SHEET_RANGE?key=$API_KEY"
+            val connection = URL(url).openConnection() as HttpURLConnection
+            
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("Accept", "application/json")
+            
+            val responseCode = connection.responseCode
+            if (responseCode == HttpURLConnection.HTTP_OK) {
+                val inputStream = connection.inputStream
+                val reader = BufferedReader(InputStreamReader(inputStream))
+                val response = reader.readText()
+                reader.close()
+                
+                val jsonResponse = JSONObject(response)
+                val values = jsonResponse.getJSONArray("values")
+                
+                val rows = mutableListOf<List<String>>()
+                for (i in 0 until values.length()) {
+                    val row = values.getJSONArray(i)
+                    val cells = mutableListOf<String>()
+                    for (j in 0 until row.length()) {
+                        cells.add(row.getString(j))
+                    }
+                    rows.add(cells)
+                }
+                
+                Result.success(rows)
+            } else {
+                Result.failure(Exception("HTTP Error: $responseCode"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun validateUserInSheet(phoneNumber: String): Result<User?> {
+        return try {
+            val userDataResult = getUserData()
+            userDataResult.onSuccess { rows ->
+                // Ищем пользователя по номеру телефона в столбце B (индекс 1)
+                for ((index, row) in rows.withIndex()) {
+                    if (row.size > 1) {
+                        val phoneInSheet = row[1].trim() // Столбец B
+                        if (phoneInSheet == phoneNumber.trim()) {
+                            // Проверяем статус оплаты в столбце D (индекс 3)
+                            val paymentStatus = if (row.size > 3) row[3].trim().lowercase() else ""
+                            val isPaid = paymentStatus == "оплачен" || paymentStatus == "paid"
+                            
+                            val name = if (row.isNotEmpty()) row[0] else null
+                            
+                            val user = User(
+                                phoneNumber = phoneNumber,
+                                name = name,
+                                isPaid = isPaid,
+                                rowIndex = index
+                            )
+                            
+                            return Result.success(user)
+                        }
+                    }
+                }
+                // Пользователь не найден
+                return Result.success(null)
+            }.onFailure { error ->
+                return Result.failure(error)
+            }
+            
+            Result.success(null)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     override suspend fun clearCache() {

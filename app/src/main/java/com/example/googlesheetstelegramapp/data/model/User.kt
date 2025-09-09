@@ -5,9 +5,15 @@ import kotlinx.parcelize.Parcelize
 
 @Parcelize
 data class User(
-    val id: Long,
-    val firstName: String,
-    val lastName: String? = null,
-    val username: String? = null,
-    val photoUrl: String? = null
+    val phoneNumber: String,
+    val name: String? = null,
+    val isPaid: Boolean = false,
+    val rowIndex: Int = -1
+) : Parcelable
+
+@Parcelize
+data class UserValidationResult(
+    val isValid: Boolean,
+    val user: User? = null,
+    val error: String? = null
 ) : Parcelable

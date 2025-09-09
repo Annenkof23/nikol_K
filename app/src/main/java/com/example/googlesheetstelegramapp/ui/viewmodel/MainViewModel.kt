@@ -5,14 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.example.googlesheetstelegramapp.data.model.SheetData
 import com.example.googlesheetstelegramapp.data.model.User
 import com.example.googlesheetstelegramapp.data.repository.GoogleSheetsRepository
-import com.example.googlesheetstelegramapp.data.repository.TelegramAuthRepository
+import com.example.googlesheetstelegramapp.data.repository.PhoneAuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class MainViewModel(
-    private val telegramAuthRepository: TelegramAuthRepository,
+    private val phoneAuthRepository: PhoneAuthRepository,
     private val googleSheetsRepository: GoogleSheetsRepository
 ) : ViewModel() {
 
@@ -28,7 +28,7 @@ class MainViewModel(
 
     private fun observeUserState() {
         viewModelScope.launch {
-            telegramAuthRepository.getCurrentUser().collect { user ->
+            phoneAuthRepository.getCurrentUser().collect { user ->
                 _currentUser.value = user
                 _uiState.value = _uiState.value.copy(
                     isLoggedIn = user != null,
@@ -38,18 +38,25 @@ class MainViewModel(
         }
     }
 
-    fun loginWithTelegram(telegramData: String) {
+    fun loginWithPhone(phoneNumber: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             
-            telegramAuthRepository.authenticateWithTelegram(telegramData)
-                .onSuccess { user ->
-                    _currentUser.value = user
-                    _uiState.value = _uiState.value.copy(
-                        isLoggedIn = true,
-                        isLoading = false
-                    )
-                    loadSheetData()
+            phoneAuthRepository.validateUser(phoneNumber)
+                .onSuccess { validationResult ->
+                    if (validationResult.isValid && validationResult.user != null) {
+                        _currentUser.value = validationResult.user
+                        _uiState.value = _uiState.value.copy(
+                            isLoggedIn = true,
+                            isLoading = false
+                        )
+                        loadSheetData()
+                    } else {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            error = validationResult.error ?: "Ошибка авторизации"
+                        )
+                    }
                 }
                 .onFailure { error ->
                     _uiState.value = _uiState.value.copy(
@@ -62,7 +69,7 @@ class MainViewModel(
 
     fun logout() {
         viewModelScope.launch {
-            telegramAuthRepository.logout()
+            phoneAuthRepository.logout()
             _currentUser.value = null
             _uiState.value = _uiState.value.copy(
                 isLoggedIn = false,
@@ -75,9 +82,9 @@ class MainViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             
-            // В реальном приложении spreadsheetId и range должны быть настраиваемыми
-            val spreadsheetId = "YOUR_SPREADSHEET_ID"
-            val range = "Sheet1!A1:Z100"
+            // Загружаем данные из листа "user"
+            val spreadsheetId = "1OXH4mDRu2Su0rd_9JPiFCKpZqvJBnQzKufMVR7UVEL0"
+            val range = "user!A:Z" // Загружаем все данные из листа user
             
             googleSheetsRepository.getSheetData(spreadsheetId, range)
                 .onSuccess { sheetData ->

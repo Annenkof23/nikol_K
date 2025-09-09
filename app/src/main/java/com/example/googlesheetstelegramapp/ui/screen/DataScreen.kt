@@ -43,7 +43,7 @@ fun DataScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = user.firstName + (user.lastName?.let { " $it" } ?: ""),
+                        text = user.name ?: user.phoneNumber,
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

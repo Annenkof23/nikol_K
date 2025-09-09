@@ -2,21 +2,26 @@ package com.example.googlesheetstelegramapp.ui.screen
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
 fun LoginScreen(
-    onLoginClick: () -> Unit,
-    isLoading: Boolean = false
+    onLoginClick: (String) -> Unit,
+    isLoading: Boolean = false,
+    error: String? = null
 ) {
+    var phoneNumber by remember { mutableStateOf("") }
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -36,25 +41,47 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(16.dp))
         
         Text(
-            text = "Войдите через Telegram для доступа к данным",
+            text = "Введите номер телефона для входа",
             fontSize = 16.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
         
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(32.dp))
         
-        // Кнопка входа через Telegram
+        // Поле ввода номера телефона
+        OutlinedTextField(
+            value = phoneNumber,
+            onValueChange = { phoneNumber = it },
+            label = { Text("Номер телефона") },
+            placeholder = { Text("+7 (999) 123-45-67") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            isError = error != null
+        )
+        
+        // Отображение ошибки
+        if (error != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        // Кнопка входа
         Button(
-            onClick = onLoginClick,
-            enabled = !isLoading,
+            onClick = { onLoginClick(phoneNumber) },
+            enabled = !isLoading && phoneNumber.isNotBlank(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF0088CC) // Telegram blue
-            )
+            shape = RoundedCornerShape(12.dp)
         ) {
             if (isLoading) {
                 CircularProgressIndicator(
@@ -63,7 +90,7 @@ fun LoginScreen(
                 )
             } else {
                 Text(
-                    text = "Войти через Telegram",
+                    text = "Войти",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White
@@ -90,7 +117,7 @@ fun LoginScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "• Безопасная авторизация через Telegram\n" +
+                    text = "• Авторизация по номеру телефона\n" +
                             "• Просмотр данных из Google Таблиц\n" +
                             "• Автоматическое обновление данных\n" +
                             "• Кэширование для офлайн-доступа",
