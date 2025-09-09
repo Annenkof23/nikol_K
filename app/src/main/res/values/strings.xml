@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Google Sheets App</string>
+    <string name="login_with_telegram">Войти через Telegram</string>
+    <string name="loading">Загрузка...</string>
+    <string name="error_loading_data">Ошибка загрузки данных</string>
+    <string name="retry">Повторить</string>
+    <string name="logout">Выйти</string>
+    <string name="welcome">Добро пожаловать!</string>
+    <string name="data_from_sheets">Данные из Google Таблиц</string>
+    <string name="no_data_available">Нет доступных данных</string>
+    <string name="refresh">Обновить</string>
+</resources>
